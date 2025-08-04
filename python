@@ -1,0 +1,100 @@
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+from dotenv import load_dotenv
+import os
+import time
+
+load_dotenv()
+keyword = os.getenv("KeyWord") #searchKey
+CookieKey = os.getenv("CookieKey")
+
+statusCheckAllTab = True
+sendOrder = True
+statusSearch = True
+statusOpenTab = True
+statusGetRound = True
+
+
+options = webdriver.ChromeOptions()
+options.add_experimental_option("detach",True)
+driver = webdriver.Chrome(options=options)  
+driver.get("https://www.zipeventapp.com/")
+
+driver.add_cookie({"name": f".AspNet.ApplicationCookie", "value": f"{CookieKey}"})
+driver.refresh()
+
+while statusSearch:
+        
+    time.sleep(1)
+    currentUrl = driver.current_url
+    print(currentUrl)
+    searchbar = driver.find_element(By.XPATH,f"""//*[@id="navbar-search-txt"]""")
+
+    searchbar.send_keys(f"{keyword}"+Keys.ENTER)
+
+    time.sleep(5)
+    closeHelper = driver.find_element(By.XPATH,f"""//*[@id="evidenceCloseButtonDesktop"]""")
+    closeHelper.click()
+    AllEvent = driver.find_element(By.XPATH,f"""//*[@id="nav-search-result-div"]""")
+    Child_Event = AllEvent.find_elements(By.CLASS_NAME,"event-container")
+    if Child_Event:
+        print("Found! Going to next Step")
+        statusSearch = False
+    print(len(Child_Event))
+try :
+    while statusOpenTab:
+        #open Tab
+        for i in range(len(Child_Event)):
+            statusCanOpenTab = True
+            Event = driver.find_elements(By.XPATH,f"""//*[@id="nav-search-result-div"]/div[{i+1}]/div""")
+            if Event:
+                #repeat until can open tab
+                while statusCanOpenTab:
+                    if Event[0].is_enabled():
+                        Event[0].click()
+                        print(f"{i} Done")
+                        statusCanOpenTab = False
+                    time.sleep(0.5)
+        statusOpenTab = False
+        
+    while statusCheckAllTab:
+        all_tabs = driver.window_handles
+        for i in range(len(all_tabs)):
+            driver.switch_to.window(all_tabs[i])
+            if "www.zipeventapp.com/e/" in driver.current_url:
+                time.sleep(1)
+                
+                elements = driver.find_elements(By.XPATH,f"""//*[@id="event-round"]""")
+                if elements:
+                    AllEvent = driver.find_element(By.XPATH,f"""//*[@id="event-round"]""")
+                    Child_Event = AllEvent.find_elements(By.TAG_NAME,"a")
+                    Child_Event[0].click()
+                    driver.close()
+                    print("Round Selected")
+                else:
+                    print("No Round Select")
+                    driver.close()
+            elif "www.zipeventapp.com/event/book/" in driver.current_url:
+                zone = driver.find_elements(By.XPATH,f"""//area[@alt="Zone A2"]""")
+                if zone :
+                    driver.execute_script("arguments[0].click();",zone[0])
+                    time.sleep(1)
+                    #find that has in this page
+                    seat = driver.find_elements(By.XPATH,"""//input[@type="checkbox" and @name="seats"]""")
+                    if seat:
+                        for i in range(len(seat)):
+                            if seat[i].is_enabled():
+                                seat[i].click()
+                                time.sleep(0.5)
+                                if sendOrder:
+                                    order = driver.find_element(By.XPATH,"""//*[@id="btn-create-order"]""")
+                                    if order.is_enabled():
+                                        order.click()
+                                status = False
+                                break
+                else:
+                    driver.close()
+                
+except Exception as e:
+    print(e)
