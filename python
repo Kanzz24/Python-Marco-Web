@@ -75,7 +75,7 @@ try :
                 else:
                     print("No Round Select")
                     driver.close()
-            elif "www.zipeventapp.com/event/book/" in driver.current_url:
+            elif "https://th.puma.com/th/th/home" in driver.current_url:
                 zone = driver.find_elements(By.XPATH,f"""//area[@alt="Zone A2"]""")
                 if zone :
                     driver.execute_script("arguments[0].click();",zone[0])
